@@ -1,15 +1,18 @@
 /*
- * VolumeKeys - '+' / '-' keys control Windows volume (native tray app)
- * ---------------------------------------------------------------------
+ * VolumeKeys - numpad '+' / '-' keys control Windows volume (native tray app)
+ * ----------------------------------------------------------------------------
  * Always remaps:
- *     '+'  (main keyboard OEM_PLUS / '=' key, and numpad '+') -> Volume Up
- *     '-'  (main keyboard OEM_MINUS, and numpad '-')          -> Volume Down
+ *     numpad '+' (VK_ADD)      -> Volume Up
+ *     numpad '-' (VK_SUBTRACT) -> Volume Down
  * by translating them into Windows' built-in VK_VOLUME_UP / VK_VOLUME_DOWN
  * media keys (Windows shows its native volume OSD).
  *
+ * Only the numpad keys are bound: the main-keyboard '+'/'=' (VK_OEM_PLUS)
+ * and '-' (VK_OEM_MINUS) keys are never intercepted and type normally.
+ *
  * Tray icon: right-click for a menu (status, Pause/Resume,
  * "Start on startup" checkable item backed by HKCU\...\Run, Exit);
- * double-click toggles pause. While paused, '+'/'-' type normally.
+ * double-click toggles pause. While paused, numpad '+'/'-' type normally.
  *
  * Single process, no runtime dependencies beyond Windows itself.
  * Build (Zig): see README.md.
@@ -50,8 +53,8 @@ static int g_promote_attempts = 0;
 /* ------------------------------------------------------------ tray icon */
 static const wchar_t *TipText(void)
 {
-    return g_paused ? L"Volume keys (+ / -): PAUSED - right-click for menu"
-                    : L"Volume keys (+ / -): ON - right-click for menu";
+    return g_paused ? L"Volume keys (numpad + / -): PAUSED - right-click for menu"
+                    : L"Volume keys (numpad + / -): ON - right-click for menu";
 }
 
 static void FillNotifyIconData(NOTIFYICONDATAW *nid, UINT flags)
@@ -242,7 +245,7 @@ static void ShowContextMenu(HWND hwnd)
                 g_paused ? L"Volume keys: PAUSED" : L"Volume keys: ACTIVE");
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
     AppendMenuW(menu, MF_STRING, ID_TOGGLE_PAUSE,
-                g_paused ? L"Resume (+ / -)" : L"Pause (+ / -)");
+                g_paused ? L"Resume (numpad + / -)" : L"Pause (numpad + / -)");
     AppendMenuW(menu, MF_STRING | (IsAutostartEnabled() ? MF_CHECKED : 0),
                 ID_STARTUP, L"Start on startup");
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
@@ -319,14 +322,15 @@ static LRESULT CALLBACK LowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lP
          wParam == WM_KEYUP || wParam == WM_SYSKEYUP)) {
         const KBDLLHOOKSTRUCT *kb = (const KBDLLHOOKSTRUCT *)lParam;
         WORD target = 0;
-        if (kb->vkCode == VK_OEM_PLUS || kb->vkCode == VK_ADD)
+        /* Numpad only: VK_OEM_PLUS/VK_OEM_MINUS (main keyboard) pass through. */
+        if (kb->vkCode == VK_ADD)
             target = VK_VOLUME_UP;
-        else if (kb->vkCode == VK_OEM_MINUS || kb->vkCode == VK_SUBTRACT)
+        else if (kb->vkCode == VK_SUBTRACT)
             target = VK_VOLUME_DOWN;
         if (target) {
             if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)
                 SendMediaKey(target);
-            return 1; /* swallow: don't let '+'/'-' reach the focused app */
+            return 1; /* swallow: don't let numpad '+'/'-' reach the focused app */
         }
     }
     return CallNextHookEx(g_hook, nCode, wParam, lParam);

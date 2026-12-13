@@ -4,7 +4,7 @@
 
 # VolumeKeys
 
-**Make the `+` and `-` keys control your Windows volume.**
+**Make the numpad `+` and `-` keys control your Windows volume.**
 
 A minimal volume control for Windows, with a minimal memory footprint:
 VolumeKeys is a single native tray app — one `VolumeKeys.exe` of
@@ -12,9 +12,10 @@ VolumeKeys is a single native tray app — one `VolumeKeys.exe` of
 No console window, no runtime to install (no Python, no .NET), and
 just one process — no interpreter idling in the background behind it.
 
-Pressing `+` (main keyboard or numpad) raises the volume, pressing
-`-` lowers it, via Windows' built-in Volume Up/Down media keys —
-complete with the native volume OSD.
+Pressing numpad `+` raises the volume, pressing numpad `-` lowers
+it, via Windows' built-in Volume Up/Down media keys — complete with
+the native volume OSD. The main-keyboard `+`/`=` and `-` keys are
+not bound and type normally.
 
 ## Download & run
 
@@ -34,7 +35,7 @@ No installer, nothing else to install.
 | Hover icon | Tooltip showing ACTIVE/PAUSED state |
 
 - **Pause** stops the remapping (icon turns grey with a red slash):
-  `+` / `-` / `=` / `_` type normally again.
+  numpad `+` / `-` type normally again.
 - **Start on startup** (checked = on) registers the app in the standard
   per-user `HKCU\...\Run` key so it launches at every logon — no admin
   rights needed, and unticking removes it. The entry always stores the
@@ -45,21 +46,25 @@ Running it twice is safe: a second copy detects the first and exits.
 
 ### About "built-in Windows hotkeys"
 
-Windows has no built-in setting to assign arbitrary `+`/`-` keys to
-volume. Its Volume Up/Down *media-key* support is built in, though,
-and that's what does the actual volume change here — this app just
-translates `+`/`-` into those built-in media keys
+Windows has no built-in setting to assign arbitrary numpad `+`/`-`
+keys to volume. Its Volume Up/Down *media-key* support is built in,
+though, and that's what does the actual volume change here — this
+app just translates numpad `+`/`-` into those built-in media keys
 (`VK_VOLUME_UP` / `VK_VOLUME_DOWN`).
 
 ## Mapping
 
 | Key | Effect |
 |---|---|
-| `+` — numpad `+`, or the main-keyboard `+`/`=` key | Volume up |
-| `-` — numpad `-`, or the main-keyboard `-` key | Volume down |
+| Numpad `+` (`VK_ADD`) | Volume up |
+| Numpad `-` (`VK_SUBTRACT`) | Volume down |
 
-While active, those keys are always captured, so the focused app never
-receives `+`, `-`, `=` or `_`. Pause or Exit from the tray to type them.
+Only the numpad keys are bound. The main-keyboard `+`/`=` and `-`
+keys are never intercepted and type normally (including `=` and `_`).
+
+While active, the numpad keys are always captured, so the focused app
+never receives numpad `+` or `-`. Pause or Exit from the tray to type
+them on the numpad.
 
 ## Build from source (native)
 

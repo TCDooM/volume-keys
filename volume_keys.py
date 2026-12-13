@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
 """
-+ / - keys control Windows volume (tray app, no terminal)
------------------------------------------------------------
+Numpad + / - keys control Windows volume (tray app, no terminal)
+------------------------------------------------------------------
 Always remaps:
-    '+'  (main keyboard OEM_PLUS / '=' key, and numpad '+')
-         -> Volume Up
-    '-'  (main keyboard OEM_MINUS, and numpad '-')
-         -> Volume Down
+    numpad '+' (VK_ADD)      -> Volume Up
+    numpad '-' (VK_SUBTRACT) -> Volume Down
 
-The original '+' / '-' / '=' / '_' keystrokes are swallowed, so you
-cannot type those characters while this is active. Right-click the
-tray icon to Pause (type those keys normally again), toggle
-"Start on startup", or Exit.
+Only the numpad keys are bound: the main-keyboard '+'/'=' and '-'
+keys are never intercepted and type normally.
+
+The original numpad '+' / '-' keystrokes are swallowed, so you
+cannot type those characters on the numpad while this is active.
+Right-click the tray icon to Pause (type those keys normally
+again), toggle "Start on startup", or Exit.
 
 Why a background app at all?
-Windows has no built-in setting to assign arbitrary '+'/'-' keys to
-volume. Its built-in Volume Up/Down *media keys* do exist, though, so
-this app simply translates '+'/'-' into those built-in media keys
-(VK_VOLUME_UP / VK_VOLUME_DOWN) and Windows shows its native OSD.
+Windows has no built-in setting to assign arbitrary numpad '+'/'-'
+keys to volume. Its built-in Volume Up/Down *media keys* do exist,
+though, so this app simply translates numpad '+'/'-' into those
+built-in media keys (VK_VOLUME_UP / VK_VOLUME_DOWN) and Windows
+shows its native OSD.
 
 Run it windowlessly with pythonw (no terminal):
     pythonw volume_keys.py
@@ -79,11 +81,11 @@ VK_VOLUME_UP = 0xAF
 
 VK_ADD = 0x6B        # numpad '+'
 VK_SUBTRACT = 0x6D   # numpad '-'
-VK_OEM_PLUS = 0xBB   # main-keyboard '+' / '=' key (same physical key)
-VK_OEM_MINUS = 0xBD  # main-keyboard '-' / '_' key
+# NOTE: main-keyboard VK_OEM_PLUS (0xBB) / VK_OEM_MINUS (0xBD) are
+# deliberately not bound -- only the numpad keys control volume.
 
-VOLUME_UP_KEYS = {VK_ADD, VK_OEM_PLUS}
-VOLUME_DOWN_KEYS = {VK_SUBTRACT, VK_OEM_MINUS}
+VOLUME_UP_KEYS = {VK_ADD}
+VOLUME_DOWN_KEYS = {VK_SUBTRACT}
 REMAPPED_KEYS = VOLUME_UP_KEYS | VOLUME_DOWN_KEYS
 
 # tray / menu constants
@@ -359,7 +361,7 @@ def hook_proc(n_code: int, w_param: WPARAM, l_param: LPARAM) -> LRESULT:
             # NOTE: we intentionally also handle *injected* events
             # (flags & LLKHF_INJECTED). Our output keys are
             # VK_VOLUME_UP/DOWN -- different VKs -- so there is no
-            # re-entry loop, and synthetic '+' presses still remap.
+            # re-entry loop, and synthetic numpad '+' presses still remap.
             if w_param in (WM_KEYDOWN, WM_SYSKEYDOWN):
                 target = VK_VOLUME_UP if vk in VOLUME_UP_KEYS else VK_VOLUME_DOWN
                 if DRY_RUN:
@@ -368,7 +370,7 @@ def hook_proc(n_code: int, w_param: WPARAM, l_param: LPARAM) -> LRESULT:
                           flush=True)
                 else:
                     send_media_key(target)
-            return 1  # swallow: don't let '+'/'-' reach the focused app
+            return 1  # swallow: don't let numpad '+'/'-' reach the focused app
 
     return user32.CallNextHookEx(None, n_code, w_param, l_param)
 
@@ -402,7 +404,7 @@ def _load_icon(path: Path):
 
 def _tip_text() -> str:
     state = "PAUSED" if PAUSED else "ON"
-    return f"Volume keys (+ / -): {state} - right-click for menu"
+    return f"Volume keys (numpad + / -): {state} - right-click for menu"
 
 
 def _notify_data(flags: int) -> NOTIFYICONDATAW:
@@ -560,7 +562,7 @@ def set_paused(paused: bool) -> None:
     modify_tray_icon()
     if CONSOLE_MODE:
         print(f"{'Paused' if PAUSED else 'Active'}: "
-              f"+/- {'passed through' if PAUSED else 'control volume'}", flush=True)
+              f"numpad +/- {'passed through' if PAUSED else 'control volume'}", flush=True)
 
 
 def show_context_menu(hwnd) -> None:
@@ -573,7 +575,7 @@ def show_context_menu(hwnd) -> None:
         user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
         user32.AppendMenuW(
             menu, MF_STRING, ID_TOGGLE_PAUSE,
-            "Resume (+ / -)" if PAUSED else "Pause (+ / -)")
+            "Resume (numpad + / -)" if PAUSED else "Pause (numpad + / -)")
         startup_flags = MF_STRING | (MF_CHECKED if is_autostart_enabled() else 0)
         user32.AppendMenuW(menu, startup_flags, ID_STARTUP, "Start on startup")
         user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
@@ -678,16 +680,16 @@ def log_exception() -> None:
 def main() -> int:
     global DRY_RUN, CONSOLE_MODE, PAUSED, _icon_active, _icon_paused
     parser = argparse.ArgumentParser(
-        description="Make '+' and '-' (main + numpad) control Windows volume.")
+        description="Make numpad '+' and '-' control Windows volume.")
     parser.add_argument(
         "--console", action="store_true",
         help="run in a terminal with console output and no tray icon")
     parser.add_argument(
         "--dry-run", action="store_true",
-        help="console mode: intercept +/- and log them instead of changing volume")
+        help="console mode: intercept numpad +/- and log them instead of changing volume")
     parser.add_argument(
         "--start-paused", action="store_true",
-        help="start tray app paused (+/- type normally until resumed)")
+        help="start tray app paused (numpad +/- type normally until resumed)")
     args = parser.parse_args()
 
     DRY_RUN = args.dry_run
@@ -716,10 +718,10 @@ def main() -> int:
             add_tray_icon()
             message = (_tip_text() + ". Double-click icon to pause/resume.")
         else:
-            message = ("Volume keys active: + -> Volume Up, - -> Volume Down "
-                       "(main keyboard + numpad)."
+            message = ("Volume keys active: numpad + -> Volume Up, "
+                       "numpad - -> Volume Down."
                        if not PAUSED else
-                       "Volume keys started PAUSED (+/- type normally).")
+                       "Volume keys started PAUSED (numpad +/- type normally).")
             if DRY_RUN:
                 message += " [dry-run: volume will not change]"
             message += " Press Ctrl+C in this window to stop."
