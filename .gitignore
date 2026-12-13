@@ -1,0 +1,9 @@
+archive/
+build/
+dist/
+*.o
+*.res
+__pycache__/
+*.log
+.vscode/
+*.lnk
